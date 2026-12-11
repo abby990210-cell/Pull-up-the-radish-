@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pull up the radish｜拔蘿蔔大作戰</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    :root {
+      --wood: #c87d44;
+      --wood-dark: #8e4e20;
+      --cream: #fffdf5;
+      --text: #4a2e19;
+      --accent: #ff9f1c;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans TC', system-ui, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #bce6ff 0%, #e7f7ff 42%, #9ae66e 42%, #6ec442 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 760px;
+      min-height: 100vh;
+      padding: 14px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .cloud {
+      position: fixed;
+      background: rgba(255,255,255,0.85);
+      border-radius: 999px;
+      pointer-events: none;
+      animation: floatCloud 32s linear infinite;
+    }
+    .cloud::before, .cloud::after { content: ''; position: absolute; background: inherit; border-radius: 50%; }
+    .c1 { width: 108px; height: 34px; top: 32px; left: -120px; }
+    .c1::before { width: 48px; height: 48px; top: -20px; left: 16px; }
+    .c1::after { width: 38px; height: 38px; top: -14px; right: 14px; }
+    .c2 { width: 84px; height: 26px; top: 88px; left: -100px; animation-duration: 42s; animation-delay: -18s; opacity: 0.72; }
+    .c2::before { width: 36px; height: 36px; top: -16px; left: 12px; }
+    .c2::after { width: 28px; height: 28px; top: -10px; right: 12px; }
+    @keyframes floatCloud { to { transform: translateX(calc(100vw + 240px)); } }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; z-index: 10; }
+    .brand-pill {
+      background: rgba(255,253,245,0.95);
+      border: 3px solid var(--wood);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 0 rgba(142,78,32,0.25);
+    }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: var(--cream);
+      border: 3px solid var(--wood);
+      border-radius: 999px;
+      height: 40px;
+      padding: 0 13px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 0 var(--wood-dark);
+    }
+    .icon-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--wood-dark); }
+    .icon-btn.muted { background: #efe8df; color: #8c7868; }
+
+    .card {
+      position: relative;
+      z-index: 5;
+      background: var(--cream);
+      border: 4px solid var(--wood);
+      border-radius: 26px;
+      padding: 22px 18px;
+      box-shadow: 0 10px 0 var(--wood-dark), 0 18px 30px rgba(0,0,0,0.12);
+    }
+    .hero { text-align: center; margin-bottom: 16px; }
+    .hero-title { margin: 6px 0 4px; font-size: 30px; font-weight: 900; color: #d94f30; text-shadow: 0 3px 0 #ffe1c6; }
+    .hero-sub { margin: 0; font-size: 14px; color: #7a5a42; font-weight: 600; }
+
+    .mode-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 16px 0; }
+    @media (max-width: 540px) { .mode-grid { grid-template-columns: 1fr; } }
+    .mode-card {
+      background: #fff8eb;
+      border: 3px solid #e4c6a0;
+      border-radius: 18px;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .mode-card:hover { transform: translateY(-2px); }
+    .mode-card.selected { background: #fff2d6; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,159,28,0.22), 0 5px 0 #d98212; }
+    .mode-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; background: #ffe0b2; color: #a65700; margin-bottom: 6px; }
+    .mode-card.selected .mode-badge { background: var(--accent); color: #fff; }
+    .mode-title { font-size: 17px; font-weight: 900; margin: 0 0 4px; }
+    .mode-desc { font-size: 13px; color: #6e533e; margin: 0 0 8px; line-height: 1.45; }
+    .mode-best { font-size: 12px; font-weight: 800; color: #b56314; background: rgba(255,255,255,0.8); display: inline-block; padding: 3px 10px; border-radius: 999px; }
+
+    .legend-bar {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      background: #fff6e5; border: 2px dashed #e2be90; border-radius: 14px;
+      padding: 10px 12px; margin-bottom: 16px; font-size: 12px; font-weight: 700;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+
+    .primary-btn {
+      width: 100%;
+      border: 3px solid #b53f20;
+      background: linear-gradient(180deg, #ff7b5c 0%, #ef5334 100%);
+      color: #fff;
+      font-size: 19px;
+      font-weight: 900;
+      padding: 13px 18px;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #b53f20;
+    }
+    .primary-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b53f20; }
+    .primary-btn.pill-btn { max-width: 300px; border-radius: 999px; }
+    .secondary-btn {
+      border: 3px solid var(--wood);
+      background: #fff5e1;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 800;
+      padding: 11px 16px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--wood-dark);
+    }
+    .secondary-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--wood-dark); }
+
+    .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; z-index: 6; }
+    .hud-box { background: var(--cream); border: 3px solid var(--wood); border-radius: 16px; padding: 8px 10px; text-align: center; box-shadow: 0 4px 0 var(--wood-dark); }
+    .hud-label { font-size: 11px; font-weight: 800; color: #8b6a4e; }
+    .hud-val { font-size: 22px; font-weight: 900; line-height: 1.15; }
+    .hud-val.urgent { color: #e53935; animation: pulseUrgent 0.45s ease-in-out infinite alternate; }
+    @keyframes pulseUrgent { to { transform: scale(1.08); } }
+    .combo-pill { display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: #ffe082; color: #9e5300; }
+    .combo-pill.hot { background: linear-gradient(90deg, #ff7043, #ffa726); color: #fff; }
+
+    .arena {
+      position: relative;
+      z-index: 5;
+      background: radial-gradient(circle at 50% 30%, #9ae466 0%, #6ac040 100%);
+      border: 5px solid var(--wood);
+      border-radius: 26px;
+      box-shadow: 0 10px 0 var(--wood-dark), inset 0 8px 0 rgba(255,255,255,0.28);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .arena.shake { animation: arenaShake 0.3s ease; }
+    @keyframes arenaShake { 25% { transform: translateX(-8px); } 50% { transform: translateX(8px); } 75% { transform: translateX(-5px); } }
+
+    .garden-arena { padding: 36px 16px 24px; min-height: 410px; justify-content: center; }
+    .holes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 14px; position: relative; z-index: 2; }
+    @media (max-width: 500px) {
+      .holes-grid { grid-template-columns: repeat(2, 1fr); gap: 18px 10px; }
+      .garden-arena { min-height: 450px; padding: 26px 10px 18px; }
+    }
+    .hole-slot { position: relative; height: 122px; display: flex; align-items: flex-end; justify-content: center; cursor: pointer; }
+    .hole-mound {
+      width: 112px; height: 40px;
+      background: radial-gradient(ellipse at center, #3b2211 0%, #5c381f 68%, #7b4b2a 100%);
+      border-radius: 50%; border: 4px solid #8c5833;
+      box-shadow: 0 5px 0 rgba(48,28,13,0.35), inset 0 8px 10px rgba(0,0,0,0.45);
+      z-index: 2;
+    }
+    .hole-crop-mask { position: absolute; bottom: 18px; width: 110px; height: 102px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; z-index: 3; pointer-events: none; }
+    .crop-entity { transform: translateY(104px); transition: transform 0.15s cubic-bezier(0.22, 1.35, 0.36, 1); pointer-events: auto; }
+    .crop-entity.up { transform: translateY(4px); }
+    .crop-entity.white-big { transform: translateY(2px) scale(1.15); filter: drop-shadow(0 0 8px rgba(255,244,150,0.95)); }
+    .crop-entity.pulled { animation: flyOut 0.32s ease-out forwards; }
+    @keyframes flyOut {
+      0% { transform: translateY(4px) scale(1); opacity: 1; }
+      60% { transform: translateY(-74px) scale(1.16) rotate(-10deg); opacity: 1; }
+      100% { transform: translateY(-112px) scale(0.7) rotate(-18deg); opacity: 0; }
+    }
+
+    .crop-timer-track { position: absolute; top: 0; width: 68px; height: 7px; background: rgba(0,0,0,0.28); border-radius: 999px; overflow: hidden; z-index: 4; border: 1px solid rgba(255,255,255,0.45); }
+    .crop-timer-fill { height: 100%; border-radius: 999px; transition: width 0.06s linear; }
+
+    .farmer-sprite {
+      position: absolute; width: 64px; height: 64px; margin-left: -32px; margin-top: -54px; z-index: 8; pointer-events: none;
+      transition: left 0.22s cubic-bezier(0.25, 1, 0.5, 1), top 0.22s cubic-bezier(0.25, 1, 0.5, 1);
+      filter: drop-shadow(0 5px 4px rgba(0,0,0,0.25));
+    }
+    .farmer-inner.pulling { animation: farmerPull 0.26s ease; }
+    @keyframes farmerPull { 45% { transform: scale(1.12, 0.9) translateY(-12px) rotate(-10deg); } }
+
+    .dirt-burst { position: absolute; bottom: 26px; width: 84px; height: 24px; pointer-events: none; z-index: 4; animation: burstFade 0.35s ease-out forwards; }
+    @keyframes burstFade { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+
+    .float-msg {
+      position: absolute; z-index: 12; font-weight: 900; font-size: 18px; pointer-events: none; white-space: nowrap;
+      text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
+      animation: floatUp 0.72s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; }
+      30% { transform: translate(-50%, -18px) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -52px) scale(0.95); opacity: 0; }
+    }
+
+    .timing-arena { padding: 20px 16px 24px; align-items: center; gap: 14px; }
+    .dial-wrap { position: relative; width: 270px; height: 270px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .dial-center-pit {
+      position: absolute; width: 132px; height: 132px; border-radius: 50%;
+      background: #fff9ec; border: 5px solid var(--wood); box-shadow: inset 0 6px 10px rgba(0,0,0,0.12);
+      display: flex; align-items: center; justify-content: center; z-index: 3;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(42, 24, 10, 0.58); backdrop-filter: blur(3px);
+      z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-card { width: 100%; max-width: 470px; background: var(--cream); border: 4px solid var(--wood); border-radius: 26px; padding: 22px 20px; box-shadow: 0 12px 0 var(--wood-dark); animation: popIn 0.2s ease-out; }
+    @keyframes popIn { from { transform: scale(0.92); opacity: 0; } }
+    .step-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 18px; }
+    .step-item { display: flex; align-items: center; gap: 12px; background: #fff7e6; border: 2px solid #ecd0aa; border-radius: 16px; padding: 10px 12px; }
+    .step-num { flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .step-text h4 { margin: 0 0 2px; font-size: 14px; }
+    .step-text p { margin: 0; font-size: 12px; color: #6c503a; line-height: 1.4; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }
+    .stat-box { background: #fff6e4; border: 2px solid #e6c69c; border-radius: 16px; padding: 12px; text-align: center; }
+    .stat-box.highlight { grid-column: span 2; background: #fff0cc; border-color: var(--accent); }
+    .stat-label { font-size: 12px; font-weight: 800; color: #846346; }
+    .stat-value { font-size: 26px; font-weight: 900; color: #d94f30; margin-top: 2px; }
+    .new-record { display: inline-block; background: #ff5722; color: #fff; font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // --- Web Audio API Synthesizer ---
+    const sfx = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx?.state === 'suspended') this.ctx.resume();
+      },
+      play(freq, type, duration, vol = 0.16, slideTo = null, delay = 0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      },
+      pullRed(combo = 1) {
+        const p = Math.min(220, combo * 14);
+        this.play(340 + p, 'sine', 0.11, 0.16, 620 + p);
+        this.play(540 + p, 'triangle', 0.12, 0.12, 820 + p, 0.05);
+      },
+      pullWhite(combo = 1) {
+        const p = Math.min(180, combo * 12);
+        this.play(523 + p, 'triangle', 0.12, 0.16, 784 + p);
+        this.play(784 + p, 'sine', 0.15, 0.15, 1174 + p, 0.07);
+        this.play(1046 + p, 'sine', 0.18, 0.12, 1320 + p, 0.13);
+      },
+      hitStone() {
+        this.play(170, 'sawtooth', 0.18, 0.16, 82);
+        this.play(125, 'square', 0.2, 0.12, 65, 0.06);
+      },
+      miss() { this.play(280, 'triangle', 0.13, 0.1, 175); },
+      gameOver() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.play(f, 'triangle', 0.22, 0.14, null, i * 0.1));
+      }
+    };
+
+    // --- Cute SVG Illustrations ---
+    const RedRadishSVG = ({ size = 66 }) => (
+      <svg width={size} height={size} viewBox="0 0 80 80">
+        <path d="M40 24 C34 8, 22 10, 28 24 C32 30, 38 28, 40 24 Z" fill="#4eb83e" stroke="#2c7a22" strokeWidth="2.5"/>
+        <path d="M40 24 C46 8, 58 10, 52 24 C48 30, 42 28, 40 24 Z" fill="#63d14f" stroke="#2c7a22" strokeWidth="2.5"/>
+        <path d="M40 25 C38 6, 42 6, 40 25 Z" fill="#7ce566" stroke="#2c7a22" strokeWidth="2.5"/>
+        <path d="M23 42 C23 26, 57 26, 57 42 C57 58, 45 71, 40 75 C35 71, 23 58, 23 42 Z" fill="#ff6854" stroke="#b93221" strokeWidth="3"/>
+        <ellipse cx="33" cy="39" rx="4" ry="7" transform="rotate(-15 33 39)" fill="#ff9e8f" opacity="0.75"/>
+        <circle cx="34" cy="46" r="2.5" fill="#4a2318"/>
+        <circle cx="46" cy="46" r="2.5" fill="#4a2318"/>
+        <path d="M36 52 Q40 56 44 52" fill="none" stroke="#4a2318" strokeWidth="2.5" strokeLinecap="round"/>
+      </svg>
+    );
+
+    const WhiteRadishSVG = ({ size = 72 }) => (
+      <svg width={size} height={size} viewBox="0 0 80 80">
+        <path d="M40 22 C33 5, 20 8, 27 23 C31 29, 38 27, 40 22 Z" fill="#48c754" stroke="#23752d" strokeWidth="2.5"/>
+        <path d="M40 22 C47 5, 60 8, 53 23 C49 29, 42 27, 40 22 Z" fill="#6ee075" stroke="#23752d" strokeWidth="2.5"/>
+        <path d="M20 40 C20 24, 60 24, 60 40 C60 58, 46 72, 40 76 C34 72, 20 58, 20 40 Z" fill="#fffef7" stroke="#cfa45c" strokeWidth="3"/>
+        <ellipse cx="32" cy="37" rx="4.5" ry="7" transform="rotate(-15 32 37)" fill="#ffffff"/>
+        <circle cx="33" cy="45" r="2.7" fill="#4a2e19"/>
+        <circle cx="47" cy="45" r="2.7" fill="#4a2e19"/>
+        <ellipse cx="28" cy="49" rx="3" ry="1.8" fill="#ffb3ba"/>
+        <ellipse cx="52" cy="49" rx="3" ry="1.8" fill="#ffb3ba"/>
+        <path d="M36 51 Q40 56 44 51" fill="none" stroke="#4a2e19" strokeWidth="2.5" strokeLinecap="round"/>
+        <path d="M64 16 L66 22 L72 24 L66 26 L64 32 L62 26 L56 24 L62 22 Z" fill="#ffd43b"/>
+      </svg>
+    );
+
+    const StoneSVG = ({ size = 62 }) => (
+      <svg width={size} height={size} viewBox="0 0 80 80">
+        <path d="M16 58 C12 42, 22 25, 38 24 C55 23, 68 36, 66 56 C64 66, 20 68, 16 58 Z" fill="#9aa3ad" stroke="#535b63" strokeWidth="3"/>
+        <path d="M26 36 C32 30, 44 29, 51 34" fill="none" stroke="#cad2db" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M30 43 L37 47 M49 43 L42 47" stroke="#3b4147" strokeWidth="3" strokeLinecap="round"/>
+        <path d="M34 55 Q40 50 46 55" fill="none" stroke="#3b4147" strokeWidth="2.8" strokeLinecap="round"/>
+      </svg>
+    );
+
+    const FarmerSVG = ({ facing = 1 }) => (
+      <svg width="64" height="64" viewBox="0 0 80 80" style={{ transform: `scaleX(${facing})` }}>
+        <ellipse cx="40" cy="22" rx="26" ry="8" fill="#f3c15a" stroke="#9e6b21" strokeWidth="2.5"/>
+        <path d="M25 20 C27 9, 53 9, 55 20 Z" fill="#ffd97d" stroke="#9e6b21" strokeWidth="2.5"/>
+        <rect x="26" y="17" width="28" height="4" rx="2" fill="#e5593c"/>
+        <circle cx="40" cy="36" r="14" fill="#ffe0bd" stroke="#8d5836" strokeWidth="2.5"/>
+        <circle cx="35" cy="35" r="2.2" fill="#3e2412"/>
+        <circle cx="45" cy="35" r="2.2" fill="#3e2412"/>
+        <path d="M36 41 Q40 45 44 41" fill="none" stroke="#8d5836" strokeWidth="2.2" strokeLinecap="round"/>
+        <path d="M26 51 C26 46, 54 46, 54 51 L57 68 L23 68 Z" fill="#4f8ef7" stroke="#2855a3" strokeWidth="2.5"/>
+        <rect x="33" y="54" width="14" height="9" rx="3" fill="#73a9ff"/>
+        <circle cx="23" cy="57" r="5" fill="#ffe0bd" stroke="#8d5836" strokeWidth="2"/>
+        <circle cx="57" cy="57" r="5" fill="#ffe0bd" stroke="#8d5836" strokeWidth="2"/>
+      </svg>
+    );
+
+    const TUTORIALS = {
+      garden: {
+        title: '田園反應模式｜三步驟上手',
+        steps: [
+          { title: '1. 觀察土坑冒出蘿蔔', desc: '六個土坑會隨機冒出紅蘿蔔或稀有的白蘿蔔，上方進度條代表停留時間。' },
+          { title: '2. 點擊土坑讓小農夫拔取', desc: '點擊冒出的蘿蔔，小農夫會跑過去拔起！白蘿蔔停留極短但分數翻倍，連續拔起會觸發連擊加成。' },
+          { title: '3. 小心閃避石頭障礙', desc: '誤觸石頭會扣除 1 秒剩餘時間並中斷連擊；時間推進後作物出現與縮回會越來越快！' },
+        ],
+      },
+      timing: {
+        title: '時機挑戰模式｜三步驟上手',
+        steps: [
+          { title: '1. 觀察圓盤指針與目標區', desc: '農夫的指針會繞著圓盤旋轉，綠色弧區為成功拔取區，中心金色線則是完美正中！' },
+          { title: '2. 抓準時機點擊拔出蘿蔔', desc: '當指針轉進綠色區域時按下「拔起來！」（或點擊圓盤／空白鍵），即可成功拔起並累積連擊。' },
+          { title: '3. 把握稀有白蘿蔔與加速挑戰', desc: '每次都有機會出現分數翻倍的白蘿蔔，且指針轉速會隨著時間與連擊數越來越快！' },
+        ],
+      },
+    };
+
+    const LS_HIGHSCORE_KEY = 'pull_radish_highscores_v1';
+    const LS_TUTORIAL_KEY = 'pull_radish_seen_tutorial_v1';
+    const INIT_STATS = { score: 0, combo: 0, maxCombo: 0, white: 0, red: 0 };
+    const createEmptyHoles = () => Array.from({ length: 6 }, (_, id) => ({
+      id, status: 'empty', type: 'red', spawnedAt: 0, duration: 1500, progress: 100
+    }));
+
+    const loadJSON = (key, fallback) => {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch { return fallback; }
+    };
+
+    const polarToCartesian = (cx, cy, r, angleDeg) => {
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    };
+
+    const describeArc = (cx, cy, r, startAngle, endAngle) => {
+      const start = polarToCartesian(cx, cy, r, endAngle);
+      const end = polarToCartesian(cx, cy, r, startAngle);
+      return `M ${start.x} ${start.y} A ${r} ${r} 0 ${endAngle - startAngle <= 180 ? '0' : '1'} 0 ${end.x} ${end.y}`;
+    };
+
+    function App() {
+      const [screen, setScreen] = useState('home');
+      const [mode, setMode] = useState('garden');
+      const [muted, setMuted] = useState(false);
+      const [highScores, setHighScores] = useState(() => loadJSON(LS_HIGHSCORE_KEY, { garden: 0, timing: 0 }));
+      const [seenTutorials, setSeenTutorials] = useState(() => loadJSON(LS_TUTORIAL_KEY, { garden: false, timing: false }));
+      const [showTutorial, setShowTutorial] = useState(() => !loadJSON(LS_TUTORIAL_KEY, { garden: false, timing: false }).garden);
+
+      const [timeLeft, setTimeLeft] = useState(60);
+      const [stats, setStats] = useState(INIT_STATS);
+      const [isNewRecord, setIsNewRecord] = useState(false);
+      const [arenaShake, setArenaShake] = useState(false);
+      const [floatingMsgs, setFloatingMsgs] = useState([]);
+
+      // Garden Mode
+      const [holes, setHoles] = useState(createEmptyHoles);
+      const [farmer, setFarmer] = useState({ x: 50, y: 55, facing: 1, pulling: false });
+      const [bursts, setBursts] = useState([]);
+      const arenaRef = useRef(null);
+      const holeRefs = useRef([]);
+
+      // Timing Mode
+      const [dialAngle, setDialAngle] = useState(0);
+      const [target, setTarget] = useState({ center: 90, width: 58, crop: 'red' });
+      const [timingPullAnim, setTimingPullAnim] = useState(false);
+
+      // Sync refs for async timers/animation loops
+      const liveRef = useRef({
+        screen: 'home', mode: 'garden', timeLeft: 60,
+        stats: INIT_STATS, holes: createEmptyHoles(),
+        dialAngle: 0, target: { center: 90, width: 58, crop: 'red' }
+      });
+
+      useEffect(() => {
+        liveRef.current.screen = screen;
+        liveRef.current.mode = mode;
+        liveRef.current.timeLeft = timeLeft;
+      }, [screen, mode, timeLeft]);
+
+      const updateStats = useCallback((updater) => {
+        setStats(prev => {
+          const next = updater(prev);
+          liveRef.current.stats = next;
+          return next;
+        });
+      }, []);
+
+      const toggleMute = () => {
+        sfx.muted = !muted;
+        setMuted(!muted);
+      };
+
+      const markTutorialSeen = (m) => {
+        const updated = { ...seenTutorials, [m]: true };
+        setSeenTutorials(updated);
+        localStorage.setItem(LS_TUTORIAL_KEY, JSON.stringify(updated));
+      };
+
+      const handleSelectMode = (selectedMode) => {
+        setMode(selectedMode);
+        if (!seenTutorials[selectedMode]) setShowTutorial(true);
+      };
+
+      const addFloatingMsg = useCallback((text, color, xPct = 50, yPct = 38) => {
+        const id = Date.now() + Math.random();
+        setFloatingMsgs(prev => [...prev.slice(-6), { id, text, color, xPct, yPct }]);
+        setTimeout(() => setFloatingMsgs(prev => prev.filter(m => m.id !== id)), 720);
+      }, []);
+
+      const triggerShake = useCallback(() => {
+        setArenaShake(true);
+        setTimeout(() => setArenaShake(false), 320);
+      }, []);
+
+      const finishGame = useCallback(() => {
+        if (liveRef.current.screen !== 'playing') return;
+        sfx.gameOver();
+        const finalScore = liveRef.current.stats.score;
+        const currentMode = liveRef.current.mode;
+        setHighScores(prev => {
+          if (finalScore > (prev[currentMode] || 0)) {
+            setIsNewRecord(true);
+            const next = { ...prev, [currentMode]: finalScore };
+            localStorage.setItem(LS_HIGHSCORE_KEY, JSON.stringify(next));
+            return next;
+          }
+          setIsNewRecord(false);
+          return prev;
+        });
+        setScreen('result');
+      }, []);
+
+      const startGame = () => {
+        sfx.init();
+        markTutorialSeen(mode);
+        setShowTutorial(false);
+
+        const freshHoles = createEmptyHoles();
+        const freshTarget = { center: Math.floor(Math.random() * 360), width: 58, crop: 'red' };
+
+        liveRef.current = {
+          screen: 'playing', mode, timeLeft: 60,
+          stats: INIT_STATS, holes: freshHoles,
+          dialAngle: 0, target: freshTarget
+        };
+
+        setHoles(freshHoles);
+        setTimeLeft(60);
+        setStats(INIT_STATS);
+        setIsNewRecord(false);
+        setFloatingMsgs([]);
+        setFarmer({ x: 50, y: 55, facing: 1, pulling: false });
+        setTarget(freshTarget);
+        setDialAngle(0);
+        setScreen('playing');
+      };
+
+      // Global 1s Countdown
+      useEffect(() => {
+        if (screen !== 'playing') return;
+        const timer = setInterval(() => {
+          setTimeLeft(prev => {
+            if (prev <= 1) {
+              clearInterval(timer);
+              setTimeout(finishGame, 50);
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [screen, finishGame]);
+
+      // Garden Reaction Mode Loop
+      useEffect(() => {
+        if (screen !== 'playing' || mode !== 'garden') return;
+        let lastSpawn = 0;
+
+        const tick = setInterval(() => {
+          const now = Date.now();
+          const difficulty = Math.min(1, (60 - liveRef.current.timeLeft) / 55);
+          const spawnInterval = 900 - difficulty * 470;
+          const maxActive = difficulty > 0.65 ? 4 : difficulty > 0.28 ? 3 : 2;
+
+          let missedAny = false;
+          let updated = liveRef.current.holes.map(h => {
+            if (h.status !== 'up') return h;
+            const remain = h.duration - (now - h.spawnedAt);
+            if (remain <= 0) {
+              if (h.type !== 'stone') missedAny = true;
+              return { ...h, status: 'empty', progress: 0 };
+            }
+            return { ...h, progress: Math.max(0, (remain / h.duration) * 100) };
+          });
+
+          if (missedAny && liveRef.current.stats.combo > 0) {
+            updateStats(s => ({ ...s, combo: 0 }));
+          }
+
+          const activeCount = updated.filter(h => h.status !== 'empty').length;
+          if (now - lastSpawn >= spawnInterval && activeCount < maxActive) {
+            const emptyList = updated.filter(h => h.status === 'empty');
+            if (emptyList.length > 0) {
+              const pick = emptyList[Math.floor(Math.random() * emptyList.length)];
+              const roll = Math.random();
+              const type = roll < 0.16 ? 'white' : roll < 0.36 ? 'stone' : 'red';
+              const duration = Math.round(
+                type === 'white' ? 920 - difficulty * 380
+                : type === 'stone' ? 1350 - difficulty * 480
+                : 1580 - difficulty * 720
+              );
+
+              updated = updated.map(h =>
+                h.id === pick.id ? { ...h, status: 'up', type, spawnedAt: now, duration, progress: 100 } : h
+              );
+              lastSpawn = now;
+            }
+          }
+
+          liveRef.current.holes = updated;
+          setHoles(updated);
+        }, 55);
+
+        return () => clearInterval(tick);
+      }, [screen, mode, updateStats]);
+
+      const handleHoleClick = (holeIndex) => {
+        if (liveRef.current.screen !== 'playing' || liveRef.current.mode !== 'garden') return;
+        const hole = liveRef.current.holes[holeIndex];
+        if (!hole || hole.status !== 'up') return;
+
+        let xPct = 50, yPct = 50;
+        if (arenaRef.current && holeRefs.current[holeIndex]) {
+          const a = arenaRef.current.getBoundingClientRect();
+          const h = holeRefs.current[holeIndex].getBoundingClientRect();
+          xPct = ((h.left + h.width / 2 - a.left) / a.width) * 100;
+          yPct = ((h.top + h.height * 0.58 - a.top) / a.height) * 100;
+        }
+
+        setFarmer(prev => ({ x: xPct, y: yPct, facing: xPct >= prev.x ? 1 : -1, pulling: true }));
+        setTimeout(() => setFarmer(prev => ({ ...prev, pulling: false })), 260);
+
+        if (hole.type === 'stone') {
+          sfx.hitStone();
+          triggerShake();
+          updateStats(s => ({ ...s, combo: 0 }));
+          setTimeLeft(prev => {
+            const next = Math.max(0, prev - 1);
+            if (next === 0) setTimeout(finishGame, 50);
+            return next;
+          });
+          addFloatingMsg('-1秒! 連擊中斷', '#e53935', xPct, yPct - 12);
+          const nextHoles = liveRef.current.holes.map(h => h.id === holeIndex ? { ...h, status: 'empty' } : h);
+          liveRef.current.holes = nextHoles;
+          setHoles(nextHoles);
+          return;
+        }
+
+        const nextCombo = liveRef.current.stats.combo + 1;
+        const gained = Math.round((hole.type === 'white' ? 200 : 100) * (1 + Math.min(2.0, (nextCombo - 1) * 0.15)));
+
+        updateStats(s => ({
+          score: s.score + gained,
+          combo: nextCombo,
+          maxCombo: Math.max(s.maxCombo, nextCombo),
+          white: s.white + (hole.type === 'white' ? 1 : 0),
+          red: s.red + (hole.type === 'red' ? 1 : 0),
+        }));
+
+        if (hole.type === 'white') {
+          sfx.pullWhite(nextCombo);
+          addFloatingMsg(`+${gained} 白蘿蔔翻倍!`, '#f59f00', xPct, yPct - 14);
+        } else {
+          sfx.pullRed(nextCombo);
+          addFloatingMsg(`+${gained}${nextCombo >= 3 ? ` (${nextCombo}連擊!)` : ''}`, '#2b8a3e', xPct, yPct - 12);
+        }
+
+        const bId = Date.now() + Math.random();
+        setBursts(prev => [...prev, { id: bId, holeIndex }]);
+        setTimeout(() => setBursts(prev => prev.filter(b => b.id !== bId)), 360);
+
+        const pullingHoles = liveRef.current.holes.map(h => h.id === holeIndex ? { ...h, status: 'pulled' } : h);
+        liveRef.current.holes = pullingHoles;
+        setHoles(pullingHoles);
+
+        setTimeout(() => {
+          const cleared = liveRef.current.holes.map(h =>
+            h.id === holeIndex && h.status === 'pulled' ? { ...h, status: 'empty' } : h
+          );
+          liveRef.current.holes = cleared;
+          setHoles(cleared);
+        }, 320);
+      };
+
+      // Timing Challenge Mode Loop
+      useEffect(() => {
+        if (screen !== 'playing' || mode !== 'timing') return;
+        let rafId;
+        let lastTs = performance.now();
+
+        const loop = (ts) => {
+          const dt = (ts - lastTs) / 1000;
+          lastTs = ts;
+          const speed = 155 + (60 - liveRef.current.timeLeft) * 2.4 + Math.min(110, liveRef.current.stats.combo * 10);
+          const next = (liveRef.current.dialAngle + speed * dt) % 360;
+          liveRef.current.dialAngle = next;
+          setDialAngle(next);
+          rafId = requestAnimationFrame(loop);
+        };
+        rafId = requestAnimationFrame(loop);
+        return () => cancelAnimationFrame(rafId);
+      }, [screen, mode]);
+
+      const handleTimingPull = useCallback(() => {
+        if (liveRef.current.screen !== 'playing' || liveRef.current.mode !== 'timing') return;
+        const { center, width, crop } = liveRef.current.target;
+        let diff = Math.abs(liveRef.current.dialAngle - center);
+        if (diff > 180) diff = 360 - diff;
+
+        if (diff <= width / 2) {
+          const isPerfect = diff <= 11;
+          const nextCombo = liveRef.current.stats.combo + 1;
+          const gained = Math.round(((crop === 'white' ? 200 : 100) + (isPerfect ? 50 : 0)) * (1 + Math.min(2.0, (nextCombo - 1) * 0.15)));
+
+          updateStats(s => ({
+            score: s.score + gained,
+            combo: nextCombo,
+            maxCombo: Math.max(s.maxCombo, nextCombo),
+            white: s.white + (crop === 'white' ? 1 : 0),
+            red: s.red + (crop === 'red' ? 1 : 0),
+          }));
+
+          if (crop === 'white') {
+            sfx.pullWhite(nextCombo);
+            addFloatingMsg(`+${gained} ${isPerfect ? '完美白蘿蔔!' : '白蘿蔔翻倍!'}`, '#f59f00', 50, 26);
+          } else {
+            sfx.pullRed(nextCombo);
+            addFloatingMsg(`+${gained} ${isPerfect ? 'PERFECT!' : '拔起成功!'}`, '#2b8a3e', 50, 26);
+          }
+          setTimingPullAnim(true);
+          setTimeout(() => setTimingPullAnim(false), 260);
+        } else {
+          sfx.miss();
+          triggerShake();
+          updateStats(s => ({ ...s, combo: 0 }));
+          addFloatingMsg('差一點! 連擊歸零', '#e53935', 50, 26);
+        }
+
+        const nextTarget = {
+          center: Math.floor(Math.random() * 360),
+          width: Math.max(34, Math.round(58 - (60 - liveRef.current.timeLeft) * 0.35)),
+          crop: Math.random() < 0.24 ? 'white' : 'red'
+        };
+        liveRef.current.target = nextTarget;
+        setTarget(nextTarget);
+      }, [addFloatingMsg, triggerShake, updateStats]);
+
+      useEffect(() => {
+        const onKeyDown = (e) => {
+          if (e.code === 'Space' && liveRef.current.screen === 'playing' && liveRef.current.mode === 'timing') {
+            e.preventDefault();
+            handleTimingPull();
+          }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [handleTimingPull]);
+
+      const comboMult = (1 + Math.min(2.0, Math.max(0, stats.combo - 1) * 0.15)).toFixed(2).replace(/\.00$/, '');
+      const pointerPos = polarToCartesian(135, 135, 106, dialAngle);
+
+      return (
+        <div className="app-shell">
+          <div className="cloud c1" />
+          <div className="cloud c2" />
+
+          <header className="top-bar">
+            <div className="brand-pill">
+              <RedRadishSVG size={24} />
+              <span>Pull up the radish</span>
+            </div>
+            <div className="top-actions">
+              {screen === 'playing' && <button className="icon-btn" onClick={() => setScreen('home')}>🏠 回首頁</button>}
+              <button className="icon-btn" onClick={() => setShowTutorial(true)}>📖 教學</button>
+              <button className={`icon-btn ${muted ? 'muted' : ''}`} onClick={toggleMute}>
+                {muted ? '🔇 靜音' : '🔊 音效'}
+              </button>
+            </div>
+          </header>
+
+          {screen === 'home' && (
+            <main className="card">
+              <div className="hero">
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 10 }}>
+                  <RedRadishSVG size={62} />
+                  <FarmerSVG />
+                  <WhiteRadishSVG size={64} />
+                </div>
+                <h1 className="hero-title">拔蘿蔔大作戰</h1>
+                <p className="hero-sub">化身田園小農夫，在限時 60 秒內搶收作物、挑戰最高連擊紀錄！</p>
+              </div>
+
+              <div className="mode-grid">
+                <div className={`mode-card ${mode === 'garden' ? 'selected' : ''}`} onClick={() => handleSelectMode('garden')}>
+                  <span className="mode-badge">模式 1｜快節奏反應</span>
+                  <h3 className="mode-title">🌱 田園反應模式</h3>
+                  <p className="mode-desc">六個土坑隨機冒出蘿蔔與石頭，點擊後小農夫跑過去搶收，節奏隨時間加快！</p>
+                  <div className="mode-best">🏆 最高紀錄：{highScores.garden} 分</div>
+                </div>
+                <div className={`mode-card ${mode === 'timing' ? 'selected' : ''}`} onClick={() => handleSelectMode('timing')}>
+                  <span className="mode-badge">模式 2｜精準抓時機</span>
+                  <h3 className="mode-title">🎯 時機挑戰模式</h3>
+                  <p className="mode-desc">觀察圓盤指針旋轉，抓準綠色目標區點擊（或按空白鍵）一舉拔起蘿蔔！</p>
+                  <div className="mode-best">🏆 最高紀錄：{highScores.timing} 分</div>
+                </div>
+              </div>
+
+              <div className="legend-bar">
+                <div className="legend-item"><RedRadishSVG size={24} /> 紅蘿蔔 +100</div>
+                <div className="legend-item"><WhiteRadishSVG size={24} /> 白蘿蔔 分數翻倍</div>
+                <div className="legend-item"><StoneSVG size={22} /> 石頭 -1秒且斷連擊</div>
+              </div>
+
+              <button className="primary-btn" onClick={startGame}>
+                開始 {mode === 'garden' ? '田園反應模式' : '時機挑戰模式'}！
+              </button>
+            </main>
+          )}
+
+          {screen === 'playing' && (
+            <>
+              <div className="hud">
+                <div className="hud-box">
+                  <div className="hud-label">剩餘時間</div>
+                  <div className={`hud-val ${timeLeft <= 10 ? 'urgent' : ''}`}>{timeLeft}s</div>
+                </div>
+                <div className="hud-box">
+                  <div className="hud-label">目前總分</div>
+                  <div className="hud-val">{stats.score}</div>
+                </div>
+                <div className="hud-box">
+                  <div className="hud-label">連擊 Combo</div>
+                  <div className="hud-val">{stats.combo}</div>
+                  <span className={`combo-pill ${stats.combo >= 5 ? 'hot' : ''}`}>x{comboMult} 倍率</span>
+                </div>
+              </div>
+
+              {mode === 'garden' ? (
+                <div ref={arenaRef} className={`arena garden-arena ${arenaShake ? 'shake' : ''}`}>
+                  <div className="farmer-sprite" style={{ left: `${farmer.x}%`, top: `${farmer.y}%` }}>
+                    <div className={`farmer-inner ${farmer.pulling ? 'pulling' : ''}`}>
+                      <FarmerSVG facing={farmer.facing} />
+                    </div>
+                  </div>
+
+                  {floatingMsgs.map(m => (
+                    <div key={m.id} className="float-msg" style={{ left: `${m.xPct}%`, top: `${m.yPct}%`, color: m.color }}>
+                      {m.text}
+                    </div>
+                  ))}
+
+                  <div className="holes-grid">
+                    {holes.map((hole, idx) => (
+                      <div key={hole.id} ref={el => (holeRefs.current[idx] = el)} className="hole-slot" onClick={() => handleHoleClick(idx)}>
+                        {hole.status === 'up' && (
+                          <div className="crop-timer-track">
+                            <div
+                              className="crop-timer-fill"
+                              style={{
+                                width: `${hole.progress}%`,
+                                background: hole.type === 'stone' ? '#868e96' : hole.type === 'white' ? '#ffd43b' : '#40c057'
+                              }}
+                            />
+                          </div>
+                        )}
+
+                        {bursts.some(b => b.holeIndex === idx) && (
+                          <svg className="dirt-burst" viewBox="0 0 90 30">
+                            <circle cx="20" cy="18" r="5" fill="#7b4b2a" />
+                            <circle cx="45" cy="8" r="6" fill="#9c643b" />
+                            <circle cx="70" cy="18" r="5" fill="#7b4b2a" />
+                          </svg>
+                        )}
+
+                        <div className="hole-crop-mask">
+                          <div className={`crop-entity ${hole.status} ${hole.type === 'white' && hole.status === 'up' ? 'white-big' : ''}`}>
+                            {hole.type === 'red' && <RedRadishSVG size={74} />}
+                            {hole.type === 'white' && <WhiteRadishSVG size={80} />}
+                            {hole.type === 'stone' && <StoneSVG size={66} />}
+                          </div>
+                        </div>
+                        <div className="hole-mound" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className={`arena timing-arena ${arenaShake ? 'shake' : ''}`}>
+                  {floatingMsgs.map(m => (
+                    <div key={m.id} className="float-msg" style={{ left: `${m.xPct}%`, top: `${m.yPct}%`, color: m.color }}>
+                      {m.text}
+                    </div>
+                  ))}
+
+                  <div style={{ fontWeight: 800, fontSize: 14, background: 'rgba(255,255,255,0.85)', padding: '5px 14px', borderRadius: 999 }}>
+                    {target.crop === 'white' ? '✨ 稀有白蘿蔔出現！（拔中分數翻倍）' : '🥕 抓準綠色區間，拔起紅蘿蔔！'}
+                  </div>
+
+                  <div className="dial-wrap" onClick={handleTimingPull}>
+                    <svg width="270" height="270" viewBox="0 0 270 270">
+                      <circle cx="135" cy="135" r="106" fill="none" stroke="rgba(255,255,255,0.72)" strokeWidth="26" />
+                      <path d={describeArc(135, 135, 106, target.center - target.width / 2, target.center + target.width / 2)} fill="none" stroke="#40c057" strokeWidth="26" strokeLinecap="round" />
+                      <path d={describeArc(135, 135, 106, target.center - 6, target.center + 6)} fill="none" stroke="#ffd43b" strokeWidth="28" strokeLinecap="round" />
+                      <line x1="135" y1="135" x2={pointerPos.x} y2={pointerPos.y} stroke="#8e4e20" strokeWidth="6" strokeLinecap="round" />
+                      <circle cx={pointerPos.x} cy={pointerPos.y} r="10" fill="#ff5722" stroke="#fff" strokeWidth="3" />
+                    </svg>
+                    <div className="dial-center-pit">
+                      <div style={{ transform: timingPullAnim ? 'translateY(-14px) scale(1.12)' : 'none', transition: 'transform 0.18s ease' }}>
+                        {target.crop === 'white' ? <WhiteRadishSVG size={78} /> : <RedRadishSVG size={74} />}
+                      </div>
+                    </div>
+                  </div>
+
+                  <button className="primary-btn pill-btn" onClick={handleTimingPull}>
+                    拔起來！（或按 Space）
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {screen === 'result' && (
+            <main className="card" style={{ textAlign: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 6 }}><FarmerSVG /></div>
+              <h2 style={{ margin: '0 0 4px', fontSize: 26, color: '#d94f30' }}>
+                收穫結算！{isNewRecord && <span className="new-record">NEW RECORD!</span>}
+              </h2>
+              <p style={{ margin: 0, fontSize: 13, color: '#7a5a42', fontWeight: 700 }}>
+                模式：{mode === 'garden' ? '田園反應模式' : '時機挑戰模式'}
+              </p>
+
+              <div className="stat-grid">
+                <div className="stat-box highlight">
+                  <div className="stat-label">本局總分</div>
+                  <div className="stat-value" style={{ fontSize: 36 }}>{stats.score}</div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: '#a65700', marginTop: 4 }}>
+                    🏆 歷史最高紀錄：{highScores[mode]} 分
+                  </div>
+                </div>
+                <div className="stat-box"><div className="stat-label">白蘿蔔收穫數</div><div className="stat-value">{stats.white} 根</div></div>
+                <div className="stat-box"><div className="stat-label">紅蘿蔔收穫數</div><div className="stat-value">{stats.red} 根</div></div>
+                <div className="stat-box" style={{ gridColumn: 'span 2' }}>
+                  <div className="stat-label">最高連擊數 (Max Combo)</div>
+                  <div className="stat-value">{stats.maxCombo} 連擊</div>
+                </div>
+              </div>
+
+              <div className="btn-row">
+                <button className="secondary-btn" onClick={() => setScreen('home')}>🏠 返回首頁</button>
+                <button className="primary-btn" style={{ fontSize: 16, padding: '11px 16px' }} onClick={startGame}>🔄 再玩一局</button>
+              </div>
+            </main>
+          )}
+
+          {showTutorial && (
+            <div className="modal-backdrop" onClick={() => { markTutorialSeen(mode); setShowTutorial(false); }}>
+              <div className="modal-card" onClick={e => e.stopPropagation()}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h3 style={{ margin: 0, fontSize: 20, color: '#d94f30' }}>{TUTORIALS[mode].title}</h3>
+                  <RedRadishSVG size={36} />
+                </div>
+                <div className="step-list">
+                  {TUTORIALS[mode].steps.map((s, idx) => (
+                    <div key={idx} className="step-item">
+                      <div className="step-num">{idx + 1}</div>
+                      <div className="step-text"><h4>{s.title}</h4><p>{s.desc}</p></div>
+                    </div>
+                  ))}
+                </div>
+                <button className="primary-btn" onClick={() => { markTutorialSeen(mode); setShowTutorial(false); }}>
+                  我知道了，準備開拔！
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
